@@ -190,16 +190,30 @@ pub fn run() {
             });
 
             let candidates = resolve_default_model_dirs(app.handle());
+            let mut loaded_ok = false;
             for dir in candidates {
                 if dir.join("mobilenetv2_features.onnx").exists()
                     && dir.join("naive_bayes_model.json").exists()
                 {
-                    if let Err(err) = engine_setup.load_from_dir(&dir) {
-                        eprintln!("Peringatan gagal memuat model dari {}: {err}", dir.display());
-                    } else {
-                        break;
+                    match engine_setup.load_from_dir(&dir) {
+                        Ok(info) => {
+                            println!(
+                                "[OryzaLab] Model berhasil dimuat dari {} ({}, {} kelas)",
+                                dir.display(),
+                                info.model_name,
+                                info.classes.len()
+                            );
+                            loaded_ok = true;
+                            break;
+                        }
+                        Err(err) => {
+                            eprintln!("Peringatan gagal memuat model dari {}: {err}", dir.display());
+                        }
                     }
                 }
+            }
+            if !loaded_ok {
+                eprintln!("[OryzaLab] Model belum ditemukan secara otomatis. Gunakan tombol 'Muat bundle ZIP' di aplikasi.");
             }
             Ok(())
         })

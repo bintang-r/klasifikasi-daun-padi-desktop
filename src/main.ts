@@ -195,6 +195,26 @@ function renderToast(): void {
   if (!existing) document.body.appendChild(el);
 }
 
+function resetInspectionSession(): void {
+  stopMediaLoops();
+  resetStreamStats();
+  destroyChart("live_timeline");
+  destroyChartsByPrefix("sample_");
+
+  if (state.videoObjectUrl) {
+    URL.revokeObjectURL(state.videoObjectUrl);
+  }
+  state.photoDataUrl = null;
+  state.photoFilename = null;
+  state.videoObjectUrl = null;
+  state.videoFilename = null;
+  state.lastResult = null;
+  state.showHsvOverlay = false;
+
+  renderInspectPage();
+  showToast("Sesi inspeksi telah direset.");
+}
+
 function resetStreamStats(): void {
   state.liveHistory = [];
   state.streamStats = {
@@ -561,6 +581,7 @@ function renderApp(): void {
 
       <main class="workspace">
         <header class="topbar" id="topbar"></header>
+        <div id="sub-tabs-slot"></div>
         <section class="workspace-body" id="workspace-body"></section>
       </main>
     </div>
@@ -599,28 +620,53 @@ function renderApp(): void {
 
 function renderInspectPage(): void {
   const topbar = document.getElementById("topbar");
+  const subTabsSlot = document.getElementById("sub-tabs-slot");
   const body = document.getElementById("workspace-body");
-  if (!topbar || !body) return;
+  if (!topbar || !subTabsSlot || !body) return;
+
+  const hasSessionData = Boolean(
+    state.photoDataUrl || state.videoObjectUrl || state.cameraActive || state.lastResult
+  );
 
   topbar.innerHTML = `
-    <div>
+    <div class="topbar-title-group">
       <h1 class="topbar-title">Inspeksi penyakit daun padi</h1>
-      <p class="topbar-subtitle">Ekstraksi fitur MobileNetV2 ONNX, klasifikasi Gaussian Naive Bayes, dan grafik analisis per spesimen</p>
+      <p class="topbar-subtitle">MobileNetV2 ONNX, Gaussian Naive Bayes, dan grafik analisis per spesimen</p>
     </div>
     <div class="topbar-actions">
-      <div class="segmented" role="tablist">
-        <button class="seg-btn ${state.inputMode === "photo" ? "active" : ""}" data-mode="photo">Foto</button>
-        <button class="seg-btn ${state.inputMode === "video" ? "active" : ""}" data-mode="video">Video</button>
-        <button class="seg-btn ${state.inputMode === "camera" ? "active" : ""}" data-mode="camera">Kamera real-time</button>
+      <button class="btn" id="btn-reset-session" ${hasSessionData ? "" : "disabled"} title="Hapus gambar, video, dan hasil analisis pada sesi saat ini">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        Reset sesi
+      </button>
+    </div>
+  `;
+
+  subTabsSlot.innerHTML = `
+    <div class="sub-tabs-bar">
+      <div class="tab-strip" role="tablist" aria-label="Mode input inspeksi">
+        <button class="tab-btn ${state.inputMode === "photo" ? "active" : ""}" data-mode="photo">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          Foto
+        </button>
+        <button class="tab-btn ${state.inputMode === "video" ? "active" : ""}" data-mode="video">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+          Video
+        </button>
+        <button class="tab-btn ${state.inputMode === "camera" ? "active" : ""}" data-mode="camera">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          Kamera real-time
+        </button>
       </div>
-      <label class="toggle-chip ${state.oodEnabled ? "active" : ""}" title="Tolak objek non-daun padi secara otomatis">
-        <input type="checkbox" id="chk-ood" ${state.oodEnabled ? "checked" : ""} />
-        Filter hanya daun padi
-      </label>
-      <label class="toggle-chip ${state.showHsvOverlay ? "active" : ""}" title="Tampilkan masker area bercak/lesi HSV warna merah">
-        <input type="checkbox" id="chk-overlay" ${state.showHsvOverlay ? "checked" : ""} />
-        Overlay bercak HSV
-      </label>
+      <div class="tab-bar-right">
+        <label class="toggle-chip ${state.oodEnabled ? "active" : ""}" title="Tolak objek non-daun padi secara otomatis">
+          <input type="checkbox" id="chk-ood" ${state.oodEnabled ? "checked" : ""} />
+          Filter daun padi (OOD)
+        </label>
+        <label class="toggle-chip ${state.showHsvOverlay ? "active" : ""}" title="Tampilkan masker area bercak/lesi HSV warna merah">
+          <input type="checkbox" id="chk-overlay" ${state.showHsvOverlay ? "checked" : ""} />
+          Overlay bercak HSV
+        </label>
+      </div>
     </div>
   `;
 
@@ -631,7 +677,11 @@ function renderInspectPage(): void {
     </div>
   `;
 
-  topbar.querySelectorAll<HTMLButtonElement>("[data-mode]").forEach((btn) => {
+  document
+    .getElementById("btn-reset-session")
+    ?.addEventListener("click", () => resetInspectionSession());
+
+  subTabsSlot.querySelectorAll<HTMLButtonElement>("[data-mode]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const m = btn.dataset.mode as InputMode;
       if (m !== state.inputMode) {
@@ -666,25 +716,34 @@ function renderInspectPage(): void {
   renderStageAndDossier();
 }
 
+function syncResetButtonState(): void {
+  const btn = document.getElementById("btn-reset-session") as HTMLButtonElement | null;
+  if (!btn) return;
+  const hasSessionData = Boolean(
+    state.photoDataUrl || state.videoObjectUrl || state.cameraActive || state.lastResult
+  );
+  btn.disabled = !hasSessionData;
+}
+
 function buildSampleAnalysisPanelShell(): string {
   const isStream = state.inputMode === "video" || state.inputMode === "camera";
   return `
     <div class="panel" id="sample-analysis-panel">
-      <div class="panel-header">
+      <div class="panel-header" style="margin-bottom:8px;">
         <div>
           <h2 class="panel-title">Grafik analisis MobileNetV2 dan Naive Bayes</h2>
-          <p class="panel-desc">Visualisasi probabilitas, skor log-likelihood, aktivasi fitur MobileNetV2, dan konteks Confusion Matrix</p>
+          <p class="panel-desc">Probabilitas, log-likelihood, spektrum fitur MobileNetV2, dan konteks Confusion Matrix</p>
         </div>
-        <div class="segmented" role="tablist">
-          <button class="seg-btn ${state.sampleChartTab === "nb" ? "active" : ""}" data-sample-tab="nb">Naive Bayes</button>
-          <button class="seg-btn ${state.sampleChartTab === "mobilenet" ? "active" : ""}" data-sample-tab="mobilenet">MobileNetV2 &amp; HSV</button>
-          <button class="seg-btn ${state.sampleChartTab === "cm" ? "active" : ""}" data-sample-tab="cm">Confusion Matrix</button>
-          ${
-            isStream
-              ? `<button class="seg-btn ${state.sampleChartTab === "timeline" ? "active" : ""}" data-sample-tab="timeline">Timeline Live</button>`
-              : ""
-          }
-        </div>
+      </div>
+      <div class="tab-strip panel-tabs" role="tablist">
+        <button class="tab-btn ${state.sampleChartTab === "nb" ? "active" : ""}" data-sample-tab="nb">Naive Bayes</button>
+        <button class="tab-btn ${state.sampleChartTab === "mobilenet" ? "active" : ""}" data-sample-tab="mobilenet">MobileNetV2 &amp; HSV</button>
+        <button class="tab-btn ${state.sampleChartTab === "cm" ? "active" : ""}" data-sample-tab="cm">Confusion Matrix</button>
+        ${
+          isStream
+            ? `<button class="tab-btn ${state.sampleChartTab === "timeline" ? "active" : ""}" data-sample-tab="timeline">Timeline Live</button>`
+            : ""
+        }
       </div>
       <div id="sample-analysis-body"></div>
     </div>
@@ -1021,6 +1080,7 @@ function renderStageAndDossier(): void {
   }
 
   bindSampleChartTabs();
+  syncResetButtonState();
   updateLiveDossierOnly();
 }
 
@@ -1222,6 +1282,7 @@ function buildDossierHtml(
 }
 
 function updateLiveDossierOnly(): void {
+  syncResetButtonState();
   const res = state.lastResult;
 
   const pillSlot = document.getElementById("live-stage-pill-slot");
@@ -1296,8 +1357,10 @@ function renderHistoryPage(): void {
   destroyChart("history_summary");
 
   const topbar = document.getElementById("topbar");
+  const subTabsSlot = document.getElementById("sub-tabs-slot");
   const body = document.getElementById("workspace-body");
   if (!topbar || !body) return;
+  if (subTabsSlot) subTabsSlot.innerHTML = "";
 
   topbar.innerHTML = `
     <div>
@@ -1606,25 +1669,29 @@ function renderHistoryDetail(entry: HistoryEntry): void {
 function renderEvaluationPage(): void {
   destroyEvalCharts();
   const topbar = document.getElementById("topbar");
+  const subTabsSlot = document.getElementById("sub-tabs-slot");
   const body = document.getElementById("workspace-body");
-  if (!topbar || !body) return;
+  if (!topbar || !subTabsSlot || !body) return;
 
   const rep = state.report;
   topbar.innerHTML = `
-    <div>
+    <div class="topbar-title-group">
       <h1 class="topbar-title">Evaluasi dataset dan grafik analisis</h1>
       <p class="topbar-subtitle">Hasil pelatihan dan pengujian Google Colab (siap tampil tanpa analisis ulang)</p>
     </div>
-    <div class="topbar-actions">
-      <div class="segmented" role="tablist">
-        <button class="seg-btn ${state.evalSubTab === "overview" ? "active" : ""}" data-eval-tab="overview">Ringkasan dan model</button>
-        <button class="seg-btn ${state.evalSubTab === "matrix" ? "active" : ""}" data-eval-tab="matrix">Confusion matrix</button>
-        <button class="seg-btn ${state.evalSubTab === "curves" ? "active" : ""}" data-eval-tab="curves">ROC, PCA 2D, dan OOD</button>
+  `;
+
+  subTabsSlot.innerHTML = `
+    <div class="sub-tabs-bar">
+      <div class="tab-strip" role="tablist" aria-label="Tab evaluasi model">
+        <button class="tab-btn ${state.evalSubTab === "overview" ? "active" : ""}" data-eval-tab="overview">Ringkasan dan model</button>
+        <button class="tab-btn ${state.evalSubTab === "matrix" ? "active" : ""}" data-eval-tab="matrix">Confusion matrix</button>
+        <button class="tab-btn ${state.evalSubTab === "curves" ? "active" : ""}" data-eval-tab="curves">ROC, PCA 2D, dan OOD</button>
       </div>
     </div>
   `;
 
-  topbar.querySelectorAll<HTMLButtonElement>("[data-eval-tab]").forEach((btn) => {
+  subTabsSlot.querySelectorAll<HTMLButtonElement>("[data-eval-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.evalSubTab = btn.dataset.evalTab as EvalSubTab;
       renderEvaluationPage();
@@ -1923,8 +1990,10 @@ function renderEvaluationPage(): void {
 
 function renderModelPage(): void {
   const topbar = document.getElementById("topbar");
+  const subTabsSlot = document.getElementById("sub-tabs-slot");
   const body = document.getElementById("workspace-body");
   if (!topbar || !body) return;
+  if (subTabsSlot) subTabsSlot.innerHTML = "";
 
   const st = state.modelStatus;
   const rep = state.report;

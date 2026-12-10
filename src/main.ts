@@ -226,7 +226,19 @@ function updateRailHistoryBadge(): void {
   }
 }
 
+function isTauriRuntime(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
+
 async function initBackend(): Promise<void> {
+  if (!isTauriRuntime()) {
+    showToast(
+      "Anda membuka di browser biasa. Jalankan 'pnpm tauri dev' (atau klik jalankan_desktop.bat) lalu pakai jendela desktop OryzaLab.",
+      true
+    );
+    renderApp();
+    return;
+  }
   try {
     state.modelStatus = await invoke<ModelStatusInfo>("get_model_status");
     state.report = await invoke<EvaluationReport | null>("get_evaluation_report");
@@ -296,6 +308,14 @@ async function runPhotoClassification(
   state.photoDataUrl = dataUrl;
   state.photoFilename = filename;
   renderStageAndDossier();
+
+  if (!isTauriRuntime()) {
+    showToast(
+      "Backend Rust tidak aktif di browser biasa. Buka jendela aplikasi desktop melalui 'pnpm tauri dev' atau jalankan_desktop.bat.",
+      true
+    );
+    return;
+  }
 
   try {
     const result = await invoke<ClassificationOutput>("classify_image_base64", {

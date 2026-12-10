@@ -1,0 +1,19 @@
+# Large raw Colab archive (>100 MB, do not push to GitHub)
+output_klasifikasi_padi.zip
+output_klasifikasi_padi/
+*.npz
+rust_desktop_bundle.zip
+
+# Node / Frontend build
+node_modules/
+dist/
+.vite/
+
+# Rust / Tauri build artifacts
+src-tauri/target/
+src-tauri/WixTools/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

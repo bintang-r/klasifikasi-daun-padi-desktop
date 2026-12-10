@@ -1,0 +1,24 @@
+{
+  "name": "oryzalab-padi-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Aplikasi Desktop Rust (Tauri v2) untuk Klasifikasi Penyakit Daun Padi Real-Time menggunakan MobileNetV2 ONNX dan Gaussian Naive Bayes",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.2.0",
+    "@tauri-apps/plugin-dialog": "^2.2.0",
+    "chart.js": "^4.4.7",
+    "lucide": "^0.475.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.2.7",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0"
+  }
+}

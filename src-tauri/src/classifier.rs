@@ -5,8 +5,8 @@ use base64::Engine as _;
 use image::{imageops::FilterType, ImageFormat, RgbImage};
 
 use crate::model_types::{
-    ClassCalculation, FeatureSummary, NaiveBayesModel, OodOutput, PreprocessConfig,
-    SeverityHsvConfig, SeverityOutput,
+    ClassCalculation, FeatureSummary, FeatureTopChannel, NaiveBayesModel, OodOutput,
+    PreprocessConfig, SeverityHsvConfig, SeverityOutput,
 };
 
 /// Resize an RGB image to (w, h) using bilinear interpolation (matching PyTorch/OpenCV).
@@ -225,6 +225,38 @@ pub fn classify_feature_vector(
         0.0
     };
 
+    // 16-bin activation profile across the 1280 MobileNetV2 channels for live feature visualization
+    let n_bins = 16usize;
+    let bin_size = (raw_dim / n_bins).max(1);
+    let mut profile_bins = Vec::with_capacity(n_bins);
+    for b in 0..n_bins {
+        let start = b * bin_size;
+        let end = if b == n_bins - 1 {
+            raw_dim
+        } else {
+            ((b + 1) * bin_size).min(raw_dim)
+        };
+        if start < end {
+            let sum_b: f64 = raw_feat[start..end].iter().sum();
+            let avg = sum_b / (end - start) as f64;
+            profile_bins.push((avg * 1000.0).round() / 1000.0);
+        } else {
+            profile_bins.push(0.0);
+        }
+    }
+
+    // Top 8 strongest MobileNetV2 channels
+    let mut indexed: Vec<(usize, f64)> = raw_feat.iter().copied().enumerate().collect();
+    indexed.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+    let top_channels: Vec<FeatureTopChannel> = indexed
+        .into_iter()
+        .take(8)
+        .map(|(idx, val)| FeatureTopChannel {
+            channel_idx: idx,
+            value: (val * 1000.0).round() / 1000.0,
+        })
+        .collect();
+
     // 1. Cosine similarity against L2-normalized class centroids (1280-dim MobileNetV2 space)
     let n_classes = model.classes.len();
     let mut cosine_sims = vec![0.0f64; n_classes];
@@ -424,6 +456,8 @@ pub fn classify_feature_vector(
             mean: f_mean,
             l2_norm,
             active_nonzero,
+            profile_bins,
+            top_channels,
         },
     }
 }

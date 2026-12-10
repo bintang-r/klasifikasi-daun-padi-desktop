@@ -2,6 +2,8 @@ import {
   Chart,
   BarController,
   BarElement,
+  DoughnutController,
+  ArcElement,
   LineController,
   LineElement,
   PointElement,
@@ -14,11 +16,13 @@ import {
   Filler,
   type ChartConfiguration,
 } from "chart.js";
-import type { EvaluationReport } from "./types";
+import type { ClassificationOutput, EvaluationReport, HistoryEntry } from "./types";
 
 Chart.register(
   BarController,
   BarElement,
+  DoughnutController,
+  ArcElement,
   LineController,
   LineElement,
   PointElement,
@@ -65,12 +69,16 @@ export function destroyChart(key: string): void {
   }
 }
 
-export function destroyEvalCharts(): void {
+export function destroyChartsByPrefix(prefix: string): void {
   for (const key of Array.from(activeCharts.keys())) {
-    if (key.startsWith("eval_")) {
+    if (key.startsWith(prefix)) {
       destroyChart(key);
     }
   }
+}
+
+export function destroyEvalCharts(): void {
+  destroyChartsByPrefix("eval_");
 }
 
 function mountChart(key: string, canvas: HTMLCanvasElement, config: ChartConfiguration): Chart {
@@ -350,7 +358,8 @@ export function renderPcaScatterChart(
 
 export function buildConfusionMatrixHtml(
   report: EvaluationReport,
-  normalized: boolean
+  normalized: boolean,
+  highlightClass?: string | null
 ): string {
   const classes = report.classes;
   const matrix = normalized
@@ -364,23 +373,36 @@ export function buildConfusionMatrixHtml(
     }
   }
 
-  const headCols = classes.map((c) => `<th>${escapeHtml(c)}</th>`).join("");
+  const headCols = classes
+    .map((c) => {
+      const hi = highlightClass && c === highlightClass;
+      return `<th class="${hi ? "cm-hl-head" : ""}">${escapeHtml(c)}</th>`;
+    })
+    .join("");
   const bodyRows = classes
     .map((cls, rIdx) => {
+      const rowHi = highlightClass && cls === highlightClass;
       const cells = matrix[rIdx]
         .map((val, cIdx) => {
           const ratio = normalized ? val / 100.0 : val / maxVal;
           const alpha = 0.08 + ratio * 0.78;
           const isDiag = rIdx === cIdx;
+          const colHi = highlightClass && classes[cIdx] === highlightClass;
           const bg = isDiag
             ? `rgba(29, 106, 69, ${alpha.toFixed(2)})`
             : `rgba(185, 56, 44, ${(ratio * 0.65).toFixed(2)})`;
           const textColor = ratio > 0.52 ? "#ffffff" : "#14211a";
           const formatted = normalized ? `${val.toFixed(1)}%` : `${val}`;
-          return `<td class="cm-cell" style="background:${bg};color:${textColor}" title="Aktual: ${escapeHtml(cls)} | Prediksi: ${escapeHtml(classes[cIdx])} = ${formatted}">${formatted}</td>`;
+          const outlineStyle =
+            rowHi && colHi
+              ? "outline:2px solid #14211a;outline-offset:-1px;"
+              : colHi || rowHi
+                ? "box-shadow:inset 0 0 0 1.5px rgba(20,33,26,0.38);"
+                : "";
+          return `<td class="cm-cell" style="background:${bg};color:${textColor};${outlineStyle}" title="Aktual: ${escapeHtml(cls)} | Prediksi: ${escapeHtml(classes[cIdx])} = ${formatted}">${formatted}</td>`;
         })
         .join("");
-      return `<tr><th class="row-label">${escapeHtml(cls)}</th>${cells}</tr>`;
+      return `<tr><th class="row-label ${rowHi ? "cm-hl-head" : ""}">${escapeHtml(cls)}</th>${cells}</tr>`;
     })
     .join("");
 
@@ -395,6 +417,183 @@ export function buildConfusionMatrixHtml(
       <tbody>${bodyRows}</tbody>
     </table>
   `;
+}
+
+export function renderSampleProbabilityChart(
+  key: string,
+  canvas: HTMLCanvasElement,
+  res: ClassificationOutput
+): void {
+  const rows = res.class_calculations;
+  mountChart(key, canvas, {
+    type: "bar",
+    data: {
+      labels: rows.map((r) => r.class_name),
+      datasets: [
+        {
+          label: "Probabilitas (%)",
+          data: rows.map((r) => r.probability_pct),
+          backgroundColor: rows.map((r, i) =>
+            res.is_rice_leaf ? colorForClass(r.class_name, i) : "#98aca0"
+          ),
+          borderRadius: 4,
+        },
+      ],
+    },
+    options: {
+      animation: false,
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { min: 0, max: 100, grid: { color: "#e5ece7" }, title: { display: true, text: "Probabilitas (%)", font: { size: 11 } } },
+        y: { grid: { display: false }, ticks: { font: { size: 11 } } },
+      },
+    },
+  });
+}
+
+export function renderSampleLogLikelihoodChart(
+  key: string,
+  canvas: HTMLCanvasElement,
+  res: ClassificationOutput
+): void {
+  const rows = res.class_calculations;
+  mountChart(key, canvas, {
+    type: "bar",
+    data: {
+      labels: rows.map((r) => r.class_name),
+      datasets: [
+        {
+          label: "Log-Likelihood",
+          data: rows.map((r) => +r.log_likelihood.toFixed(2)),
+          backgroundColor: "#2b5b73",
+          borderRadius: 4,
+        },
+        {
+          label: "Joint Log-Posterior",
+          data: rows.map((r) => +r.joint_log_posterior.toFixed(2)),
+          backgroundColor: "#1d6a45",
+          borderRadius: 4,
+        },
+      ],
+    },
+    options: {
+      animation: false,
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 11 } } } },
+      scales: {
+        y: { grid: { color: "#e5ece7" }, title: { display: true, text: "Skor Log (makin tinggi = makin cocok)", font: { size: 10.5 } } },
+        x: { grid: { display: false }, ticks: { font: { size: 10.5 } } },
+      },
+    },
+  });
+}
+
+export function renderMobileNetFeatureChart(
+  key: string,
+  canvas: HTMLCanvasElement,
+  res: ClassificationOutput
+): void {
+  const bins = res.feature_summary.profile_bins ?? [];
+  const labels = bins.map((_, i) => `G${i + 1}`);
+  mountChart(key, canvas, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "Rata-rata aktivasi kanal (80 ch/grup)",
+          data: bins,
+          backgroundColor: "#1d6a45",
+          borderRadius: 3,
+        },
+      ],
+    },
+    options: {
+      animation: false,
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: "#e5ece7" }, title: { display: true, text: "Aktivasi ReLU6", font: { size: 10.5 } } },
+        x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+      },
+    },
+  });
+}
+
+export function renderHsvCompositionChart(
+  key: string,
+  canvas: HTMLCanvasElement,
+  res: ClassificationOutput
+): void {
+  const greenPct = +(res.severity.green_pixel_ratio * 100).toFixed(1);
+  const lesionPct = +Math.max(0, (res.severity.leaf_pixel_ratio - res.severity.green_pixel_ratio) * 100).toFixed(1);
+  const bgPct = +Math.max(0, 100 - greenPct - lesionPct).toFixed(1);
+
+  mountChart(key, canvas, {
+    type: "doughnut",
+    data: {
+      labels: ["Daun Hijau Sehat (%)", "Area Bercak/Lesi (%)", "Latar Belakang (%)"],
+      datasets: [
+        {
+          data: [greenPct, lesionPct, bgPct],
+          backgroundColor: ["#1d6a45", "#b9382c", "#d4ddd6"],
+          borderWidth: 1,
+          borderColor: "#ffffff",
+        },
+      ],
+    },
+    options: {
+      animation: false,
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 11 } } },
+      },
+    },
+  });
+}
+
+export function renderHistorySummaryChart(
+  canvas: HTMLCanvasElement,
+  entries: HistoryEntry[]
+): void {
+  const counts: Record<string, number> = {};
+  for (const e of entries) {
+    const k = e.result.predicted_class;
+    counts[k] = (counts[k] ?? 0) + 1;
+  }
+  const labels = Object.keys(counts);
+  const values = labels.map((k) => counts[k]);
+  mountChart("history_summary", canvas, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "Jumlah Inspeksi",
+          data: values,
+          backgroundColor: labels.map((l, i) =>
+            l === "Bukan Daun Padi" ? "#8c9690" : colorForClass(l, i)
+          ),
+          borderRadius: 4,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: "#e5ece7" } },
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+      },
+    },
+  });
 }
 
 function escapeHtml(s: string): string {

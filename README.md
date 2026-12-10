@@ -12,8 +12,11 @@ Aplikasi ini berjalan **100% offline** di laptop lokal menggunakan artefak hasil
    - **Filter Penolak Objek Bukan Daun Padi (OOD Gate):** menolak wajah, ruangan, meja, benda acak, dsb. secara otomatis menggunakan 3 sinyal (Cosine Similarity fitur MobileNetV2 1.280-dim, GaussianNB Log-Likelihood & RMS Mahalanobis, dan proporsi piksel daun HSV).
    - **Estimasi Tingkat Keparahan Daun (HSV Citra Digital):** menampilkan `%` luas area bercak/lesi, kategori (**Ringan / Sedang / Berat**), dan toggle **Overlay Masking Bercak Merah**.
    - **Perhitungan Step-by-Step Naive Bayes:** menampilkan tabel *Prior* $P(C_k)$, *Log-Prior*, *Log-Likelihood*, *Joint Log-Posterior*, dan *Probabilitas (%)* secara langsung.
-   - **Grafik Timeline Probabilitas Live** pada mode Video & Kamera.
-2. **Dashboard Evaluasi & Grafik (dari `evaluation_report.json`):**
+   - **Grafik Analisis Langsung per Upload/Frame:** Grafik Probabilitas Naive Bayes (%), Log-Likelihood vs Joint Log-Posterior, Spektrum 1.280 Fitur MobileNetV2 (16 grup kanal + top 8 kanal), Komposisi Piksel Daun HSV, **Konteks Confusion Matrix** (menyorot kelas terprediksi), dan Timeline Probabilitas Live (Video/Kamera).
+2. **Historis Analisis Persisten (Tersimpan Otomatis di Disk):**
+   - Setiap foto yang diunggah otomatis tersimpan (beserta thumbnail, overlay HSV, hasil klasifikasi, dan grafik lengkapnya), serta tombol **Simpan Snapshot ke Historis** pada mode Video & Kamera.
+   - Dilengkapi filter per kelas, grafik ringkasan historis, pratinjau penuh analisa sebelumnya, tombol **Buka di Inspeksi**, dan hapus item/semua historis.
+3. **Dashboard Evaluasi & Grafik (dari `evaluation_report.json`):**
    - Ringkasan KPI 19.165 dataset, Akurasi Test, Macro F1, Macro ROC-AUC, 5-Fold CV, & tingkat penolakan OOD.
    - Grafik distribusi kelas, perbandingan 7 varian Naive Bayes, kurva tuning `var_smoothing`, Heatmap Confusion Matrix interaktif (% & jumlah sampel), Kurva ROC-AUC multi-kelas, dan scatter plot Proyeksi PCA 2D.
 3. **Pembaruan Model 1-Klik (`rust_desktop_bundle.zip`):**

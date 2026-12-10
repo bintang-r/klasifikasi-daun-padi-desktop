@@ -119,7 +119,7 @@ pub struct NaiveBayesModel {
     pub verification_sample: Option<VerificationSample>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ClassCalculation {
     pub class_name: String,
     pub prior: f64,
@@ -132,7 +132,7 @@ pub struct ClassCalculation {
     pub probability_pct: f64,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SeverityOutput {
     pub severity_pct: f64,
     pub level: String,
@@ -143,7 +143,7 @@ pub struct SeverityOutput {
     pub overlay_png_base64: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OodOutput {
     pub enabled: bool,
     pub is_rice_leaf: bool,
@@ -158,7 +158,13 @@ pub struct OodOutput {
     pub reject_reasons: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FeatureTopChannel {
+    pub channel_idx: usize,
+    pub value: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FeatureSummary {
     pub raw_dim: usize,
     pub transformed_dim: usize,
@@ -167,9 +173,13 @@ pub struct FeatureSummary {
     pub mean: f64,
     pub l2_norm: f64,
     pub active_nonzero: usize,
+    #[serde(default)]
+    pub profile_bins: Vec<f64>,
+    #[serde(default)]
+    pub top_channels: Vec<FeatureTopChannel>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TimingMs {
     pub preprocess_ms: f64,
     pub mobilenet_onnx_ms: f64,
@@ -178,7 +188,7 @@ pub struct TimingMs {
     pub total_ms: f64,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ClassificationOutput {
     pub is_rice_leaf: bool,
     pub predicted_class: String,

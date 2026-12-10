@@ -34,6 +34,11 @@ export interface OodOutput {
   reject_reasons: string[];
 }
 
+export interface FeatureTopChannel {
+  channel_idx: number;
+  value: number;
+}
+
 export interface FeatureSummary {
   raw_dim: number;
   transformed_dim: number;
@@ -42,6 +47,8 @@ export interface FeatureSummary {
   mean: number;
   l2_norm: number;
   active_nonzero: number;
+  profile_bins: number[];
+  top_channels: FeatureTopChannel[];
 }
 
 export interface TimingMs {
@@ -75,6 +82,16 @@ export interface ModelStatusInfo {
   input_size: [number, number];
   pca_dim: number | null;
   runtime_backend: string;
+}
+
+export interface HistoryEntry {
+  id: string;
+  timestamp_unix_ms: number;
+  timestamp_label: string;
+  source_mode: string;
+  source_name: string;
+  thumbnail_data_url: string;
+  result: ClassificationOutput;
 }
 
 export interface EvaluationReport {

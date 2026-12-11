@@ -30,6 +30,17 @@ Dokumen ini menjelaskan secara rinci seluruh bagian antarmuka aplikasi desktop *
 | **[6]** | **Grafik Analisis MobileNetV2 & Naive Bayes** | Memiliki 3 sub-tab grafik interaktif:<br>• **Tab `Naive Bayes`:** (kiri) Bar chart **Distribusi Probabilitas (%)**; (kanan) Grouped bar **Skor Log-Likelihood vs Joint Log-Posterior** per kelas — semakin tinggi (mendekati `0`, kurang negatif), semakin cocok fitur citra dengan distribusi Gaussian kelas tersebut.<br>• **Tab `MobileNetV2 & HSV`:** Spektrum rata-rata 1.280 fitur MobileNetV2 dalam 16 grup kanal + Top 8 kanal paling aktif + komposisi piksel daun HSV (Hijau Sehat vs Lesi vs Latar).<br>• **Tab `Confusion Matrix`:** Konteks Confusion Matrix Test Set yang menyorot baris kelas terprediksi agar pengguna tahu tingkat ketepatan historis kelas tersebut. |
 | **[7]** | **Perhitungan Gaussian Naive Bayes & OOD Gate** | Menampilkan **4 metrik penentu gerbang OOD** beserta ambang batas kalibrasi (`persentil ke-1.5% Validation Set`):<br>• **Cosine similarity daun padi (`0.7094`, Batas `≥ 0.650`):** kemiripan sudut vektor fitur 1.280-dim terhadap centroid kelas terdekat.<br>• **Max log-likelihood (`-200.30`, Batas `≥ -205.3`):** kerapatan probabilitas log Gaussian tertinggi.<br>• **RMS Mahalanobis (`1.349`, Batas `≤ 1.41`):** jarak terstandar terhadap varians fitur kelas.<br>• **Proporsi piksel daun HSV (`80.0%`, Batas `≥ 5.0%`):** memastikan objek memiliki warna vegetasi/lesi daun.<br>*(Klik **Sembunyikan/Tampilkan tabel** untuk melihat tabel step-by-step `Prior`, `Log-Prior`, `Log-Likelihood`, `Joint Log-Posterior`, `Mahalanobis RMS`, `Cosine Sim`, dan `Probabilitas (%)` untuk ke-6 kelas).* |
 
+### 1B. Visualisasi Overlay Bercak HSV & Spektrum Fitur MobileNetV2
+
+![Overlay Bercak HSV dengan Penandaan Border Merah](docs/screenshots/annotated/annotated_07_overlay_hsv.png)
+
+| No | Bagian Antarmuka | Fungsi & Penjelasan Label / Angka |
+| :-: | :--- | :--- |
+| **[1]** | **Toggle `Overlay bercak HSV` Aktif** | Mengaktifkan mode visualisasi *masking* area lesi pada citra $224 \times 224$. |
+| **[2]** | **Masker Merah Area Bercak/Lesi** | Piksel yang masuk rentang HSV kuning/coklat atau nekrosis gelap dicampur dengan warna merah (`0.45 * RGB + 0.55 * (235, 50, 50)`) sehingga area terinfeksi terlihat kontras. |
+| **[3]** | **Kartu Keparahan HSV (`53.6%` — `Berat`)** | Menunjukkan persentase piksel merah (lesi) terhadap total piksel daun (`80.0%` area gambar). |
+| **[4]** | **Tab Grafik `MobileNetV2 & HSV`** | • **Kiri:** *Spektrum aktivasi 1.280 fitur MobileNetV2 (16 grup)* — rata-rata aktivasi ReLU6 tiap 80 kanal fitur.<br>• **Kanan:** *Komposisi area piksel daun (HSV)* — grafik donut perbandingan piksel **Hijau Sehat**, **Lesi/Bercak**, dan **Latar Belakang**. |
+
 ---
 
 ## 2. Halaman 2 — Historis Analisis Persisten

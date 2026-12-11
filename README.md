@@ -28,17 +28,21 @@ Proyek ini terhubung langsung dengan 3 repository lain pada akun GitHub **`@bint
 
 ## 2. Tampilan Aplikasi Desktop (Screenshots)
 
-| Inspeksi Langsung (Foto + Probabilitas + HSV + OOD) | Historis Analisis Persisten |
+| Inspeksi Langsung (Foto + Probabilitas + HSV + OOD) | Overlay Masker Bercak HSV & Spektrum MobileNetV2 |
 | :---: | :---: |
-| ![Inspeksi Hasil](docs/screenshots/03_inspeksi_hasil_klasifikasi.png) | ![Historis Analisis](docs/screenshots/02_historis_analisis.png) |
+| ![Inspeksi Hasil](docs/screenshots/03_inspeksi_hasil_klasifikasi.png) | ![Overlay Bercak HSV](docs/screenshots/09_inspeksi_overlay_hsv.png) |
 
-| Dashboard Evaluasi & Grafik (Ringkasan) | Heatmap Confusion Matrix & Kalibrasi HSV |
+| Historis Analisis Persisten | Dashboard Evaluasi & Grafik (Ringkasan) |
 | :---: | :---: |
-| ![Evaluasi Overview](docs/screenshots/05_evaluasi_overview.png) | ![Evaluasi Matrix](docs/screenshots/06_evaluasi_matrix.png) |
+| ![Historis Analisis](docs/screenshots/02_historis_analisis.png) | ![Evaluasi Overview](docs/screenshots/05_evaluasi_overview.png) |
 
-| Kurva ROC-AUC, PCA 2D, & Kalibrasi OOD | Arsitektur Model & Muat Bundle ZIP |
+| Heatmap Confusion Matrix & Kalibrasi HSV | Kurva ROC-AUC, PCA 2D, & Kalibrasi OOD |
 | :---: | :---: |
-| ![Evaluasi Curves](docs/screenshots/07_evaluasi_curves.png) | ![Arsitektur dan Model](docs/screenshots/08_arsitektur_dan_model.png) |
+| ![Evaluasi Matrix](docs/screenshots/06_evaluasi_matrix.png) | ![Evaluasi Curves](docs/screenshots/07_evaluasi_curves.png) |
+
+| Arsitektur Model & Muat Bundle ZIP |
+| :---: |
+| ![Arsitektur dan Model](docs/screenshots/08_arsitektur_dan_model.png) |
 
 ---
 
